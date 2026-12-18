@@ -2,7 +2,7 @@
 
 [![.NET CI](https://github.com/StangaNet/StangaNetLib.Storage/actions/workflows/main.yml/badge.svg)](https://github.com/StangaNet/StangaNetLib.Storage/actions/workflows/main.yml)
 ![NuGet](https://img.shields.io/badge/nuget-1.1.1-blue)
-![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%209.0%20%7C%2010.0-512BD4)
+![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)
 
 Unified blob storage abstraction for **Local filesystem** (supported local-only / self-hosted profile), AWS S3 (and S3-compatible), and Azure Blob. Supports streaming upload/download, optional at-rest encryption via [`StangaNetLib.Cryptography`](https://github.com/StangaNet/StangaNetLib.Cryptography), pre-signed URLs, container lifecycle, and optional resilience via [`StangaNetLib.Resilience`](https://github.com/StangaNet/StangaNetLib.Resilience). Operations return `Result` / `Result<T>` from [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core). Cloud backends are opt-in; Local is the default and a first-class production profile.
 
@@ -12,7 +12,7 @@ Unified blob storage abstraction for **Local filesystem** (supported local-only 
 - **Domain-centric**: blob ops, pre-signed URLs, and containers as capabilities.
 - **Functional failures**: expected outcomes map to `Result` / `Result<T>`.
 - **Pluggable backends**: Local, S3, Azure Blob behind the same contracts; optional encrypt-at-rest decorator.
-- **Modern .NET**: `net8.0` / `net9.0` / `net10.0` with optional Polly-based resilience.
+- **Modern .NET**: `net10.0` / `net11.0` with optional Polly-based resilience.
 
 ## Installation
 
@@ -31,6 +31,15 @@ The package is hosted on **GitHub Packages** (pulls Resilience / Core from the s
 <!-- .csproj -->
 <PackageReference Include="StangaNetLib.Storage" Version="1.1.1" />
 ```
+
+## Supported frameworks
+
+| Package version | Target frameworks | Status |
+|---|---|---|
+| 2.x | `net10.0`, `net11.0` | Active |
+| 1.x (last: 1.1.1) | `net8.0`, `net9.0`, `net10.0` | Deprecated — no further updates, including security fixes |
+
+.NET 8 and .NET 9 reached end of support on November 10, 2026. Projects that still target them can keep using `StangaNetLib.Storage` 1.1.1; every new release targets .NET 10 and .NET 11 only.
 
 See [CHANGELOG.md](./CHANGELOG.md) for release history.
 
@@ -83,7 +92,7 @@ public class MediaService(IBlobStorageService storage)
 
 On push/PR to `main` and `workflow_dispatch`, the shared StangaNet workflow:
 
-1. Restores, builds, and tests on .NET 8 and .NET 9
+1. Restores, builds, and tests on .NET 10 and .NET 11
 2. Packs the NuGet package (with symbols)
 3. Publishes to GitHub Packages outside pull requests
 4. Uploads the `.nupkg` as a build artifact
