@@ -1,8 +1,10 @@
-## StangaNetLib.Storage â€” line endings, diffs, and export rules
+## StangaNetLib.Storage — line endings, diffs, and export rules
 ## Working tree and GitHub: LF. Matches .editorconfig end_of_line = lf.
 
+# Default: detect text, normalize to LF in the repository
 * text=auto eol=lf
 
+# Source and project files
 *.cs          text diff=csharp
 *.csproj      text
 *.props       text
@@ -15,15 +17,18 @@
 *.txt         text
 *.xml         text
 *.config      text
+*.svg         text
 .editorconfig text
 .gitattributes text
 .gitignore    text
 
+# Shell / CI
 *.sh          text eol=lf
 *.ps1         text eol=lf
 *.cmd         text eol=crlf
 *.bat         text eol=crlf
 
+# Binary — never normalize
 *.png   binary
 *.jpg   binary
 *.jpeg  binary
@@ -41,10 +46,12 @@
 *.7z    binary
 *.gz    binary
 
+# GitHub Linguist
 *.cs linguist-language=C#
 docs/** linguist-documentation
 *.md linguist-documentation
 
+# Exclude from `git archive` / source exports (keep package contents lean)
 .gitattributes  export-ignore
 .gitignore      export-ignore
 .github/        export-ignore
