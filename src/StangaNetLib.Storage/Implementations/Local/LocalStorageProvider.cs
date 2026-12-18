@@ -437,6 +437,8 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
 
     private static string ComputeETag(string filePath)
     {
+        // Not a security use: the ETag is a change-detection identifier (S3-style MD5), not an integrity
+        // guarantee against tampering. Do not replace it — existing ETags would all change.
         using var md5    = MD5.Create();
         using var stream = File.OpenRead(filePath);
         return Convert.ToHexString(md5.ComputeHash(stream)).ToLowerInvariant();
