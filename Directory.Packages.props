@@ -4,8 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- StangaNetLib foundation -->
-    <PackageVersion Include="StangaNetLib.Resilience" Version="1.0.1" />
-    <PackageVersion Include="StangaNetLib.Cryptography" Version="1.1.0" />
+    <PackageVersion Include="StangaNetLib.Resilience" Version="1.0.2" />
+    <PackageVersion Include="StangaNetLib.Cryptography" Version="1.1.1" />
     <!-- Cloud storage -->
     <PackageVersion Include="AWSSDK.S3" Version="4.0.104.12" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
