@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Local provider: reject container names and blob keys that resolve outside `LocalBasePath` (path traversal via `..`, `.`, rooted keys, backslashes, empty segments). Every operation — upload, download, delete, exists, metadata, list, copy/move, pre-signed URLs, container create/delete/exists — now validates and returns `Validation.ContainerName` / `Validation.BlobKey` (or `false` for exists checks) instead of touching the filesystem.
+- Local provider: reject blob keys ending in `.storagemeta` so they cannot overwrite another blob's metadata sidecar.
+
+### Changed
+- Bump `AWSSDK.S3` to 4.0.104.12 and `Azure.Storage.Blobs` to 12.27.0 (latest versions compatible with the `net8.0` Microsoft.Extensions 8.x floor).
 
 ## [1.1.0] - 2026-10-23
 

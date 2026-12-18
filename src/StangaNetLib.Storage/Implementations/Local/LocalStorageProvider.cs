@@ -38,9 +38,11 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.Null(content, nameof(content));
         Guard.Against.NullOrWhiteSpace(contentType, nameof(contentType));
 
+        if (!TryResolveFilePath(containerName, blobKey, out var filePath, out var pathError))
+            return Result<BlobUploadResult>.Failure(pathError);
+
         try
         {
-            var filePath = GetFilePath(containerName, blobKey);
             Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
             await using (var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
@@ -68,7 +70,9 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
         Guard.Against.NullOrWhiteSpace(blobKey, nameof(blobKey));
 
-        var filePath = GetFilePath(containerName, blobKey);
+        if (!TryResolveFilePath(containerName, blobKey, out var filePath, out var pathError))
+            return Task.FromResult(Result<BlobDownloadResult>.Failure(pathError));
+
         if (!File.Exists(filePath))
             return Task.FromResult(Result<BlobDownloadResult>.Failure(Error.NotFound("Blob", $"{containerName}/{blobKey}")));
 
@@ -96,9 +100,11 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
         Guard.Against.NullOrWhiteSpace(blobKey, nameof(blobKey));
 
+        if (!TryResolveFilePath(containerName, blobKey, out var filePath, out var pathError))
+            return Task.FromResult(Result.Failure(pathError));
+
         try
         {
-            var filePath = GetFilePath(containerName, blobKey);
             if (File.Exists(filePath))
                 File.Delete(filePath);
 
@@ -119,7 +125,8 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
         Guard.Against.NullOrWhiteSpace(blobKey, nameof(blobKey));
 
-        return Task.FromResult(File.Exists(GetFilePath(containerName, blobKey)));
+        return Task.FromResult(
+            TryResolveFilePath(containerName, blobKey, out var filePath, out _) && File.Exists(filePath));
     }
 
     public Task<Result<BlobMetadata>> GetMetadataAsync(string containerName, string blobKey, CancellationToken ct = default)
@@ -127,7 +134,9 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
         Guard.Against.NullOrWhiteSpace(blobKey, nameof(blobKey));
 
-        var filePath = GetFilePath(containerName, blobKey);
+        if (!TryResolveFilePath(containerName, blobKey, out var filePath, out var pathError))
+            return Task.FromResult(Result<BlobMetadata>.Failure(pathError));
+
         if (!File.Exists(filePath))
             return Task.FromResult(Result<BlobMetadata>.Failure(Error.NotFound("Blob", $"{containerName}/{blobKey}")));
 
@@ -149,7 +158,9 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
     {
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
 
-        var containerPath = GetContainerPath(containerName);
+        if (!TryResolveContainerPath(containerName, out var containerPath, out var pathError))
+            return Task.FromResult(Result<IReadOnlyList<BlobItem>>.Failure(pathError));
+
         if (!Directory.Exists(containerPath))
             return Task.FromResult(Result<IReadOnlyList<BlobItem>>.Success(
                 (IReadOnlyList<BlobItem>)Array.Empty<BlobItem>()));
@@ -187,13 +198,17 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.NullOrWhiteSpace(destContainer, nameof(destContainer));
         Guard.Against.NullOrWhiteSpace(destBlobKey, nameof(destBlobKey));
 
-        var sourcePath = GetFilePath(sourceContainer, sourceBlobKey);
+        if (!TryResolveFilePath(sourceContainer, sourceBlobKey, out var sourcePath, out var sourceError))
+            return Task.FromResult(Result.Failure(sourceError));
+
+        if (!TryResolveFilePath(destContainer, destBlobKey, out var destPath, out var destError))
+            return Task.FromResult(Result.Failure(destError));
+
         if (!File.Exists(sourcePath))
             return Task.FromResult(Result.Failure(Error.NotFound("Blob", $"{sourceContainer}/{sourceBlobKey}")));
 
         try
         {
-            var destPath = GetFilePath(destContainer, destBlobKey);
             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
             File.Copy(sourcePath, destPath, overwrite: true);
 
@@ -232,6 +247,9 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
         Guard.Against.NullOrWhiteSpace(blobKey, nameof(blobKey));
 
+        if (!TryResolveFilePath(containerName, blobKey, out _, out var pathError))
+            return Task.FromResult(Result<PresignedUrl>.Failure(pathError));
+
         if (string.IsNullOrWhiteSpace(_settings.LocalBaseUrl))
             return Task.FromResult(Result<PresignedUrl>.Failure(new Error(
                 "Storage.PresignedUrlNotSupported",
@@ -249,9 +267,12 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
     {
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
 
+        if (!TryResolveContainerPath(containerName, out var containerPath, out var pathError))
+            return Task.FromResult(Result.Failure(pathError));
+
         try
         {
-            Directory.CreateDirectory(GetContainerPath(containerName));
+            Directory.CreateDirectory(containerPath);
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
@@ -264,9 +285,11 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
     {
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
 
+        if (!TryResolveContainerPath(containerName, out var path, out var pathError))
+            return Task.FromResult(Result.Failure(pathError));
+
         try
         {
-            var path = GetContainerPath(containerName);
             if (Directory.Exists(path))
                 Directory.Delete(path, recursive: true);
             return Task.FromResult(Result.Success());
@@ -280,7 +303,8 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
     public Task<bool> ContainerExistsAsync(string containerName, CancellationToken ct = default)
     {
         Guard.Against.NullOrWhiteSpace(containerName, nameof(containerName));
-        return Task.FromResult(Directory.Exists(GetContainerPath(containerName)));
+        return Task.FromResult(
+            TryResolveContainerPath(containerName, out var path, out _) && Directory.Exists(path));
     }
 
     public Task<Result<IReadOnlyList<string>>> ListContainersAsync(CancellationToken ct = default)
@@ -310,12 +334,87 @@ internal sealed class LocalStorageProvider : IBlobStorageService, IPresignedUrlS
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private string GetContainerPath(string containerName)
-        => Path.Combine(_settings.LocalBasePath, containerName);
+    /// <summary>
+    /// Resolves a container directory under <see cref="StorageSettings.LocalBasePath"/>.
+    /// A container name must be a single path segment: no separators, no <c>.</c>/<c>..</c>,
+    /// no characters invalid in file names. Prevents path traversal outside the base path.
+    /// </summary>
+    private bool TryResolveContainerPath(string containerName, out string path, out Error error)
+    {
+        path = string.Empty;
+        if (!IsSafeSegment(containerName))
+        {
+            error = InvalidContainerName(containerName);
+            return false;
+        }
 
-    private string GetFilePath(string containerName, string blobKey)
-        => Path.Combine(_settings.LocalBasePath, containerName,
-            blobKey.Replace('/', Path.DirectorySeparatorChar));
+        var basePath = Path.GetFullPath(_settings.LocalBasePath);
+        var candidate = Path.GetFullPath(Path.Combine(basePath, containerName));
+        if (!IsStrictlyUnder(candidate, basePath))
+        {
+            error = InvalidContainerName(containerName);
+            return false;
+        }
+
+        path = candidate;
+        error = Error.None;
+        return true;
+    }
+
+    /// <summary>
+    /// Resolves a blob file path. A blob key is a <c>/</c>-separated relative path whose segments
+    /// are all safe (see <see cref="IsSafeSegment"/>); backslashes, rooted keys, and keys that would
+    /// collide with metadata sidecar files are rejected. The resolved path must stay inside the container.
+    /// </summary>
+    private bool TryResolveFilePath(string containerName, string blobKey, out string path, out Error error)
+    {
+        path = string.Empty;
+        if (!TryResolveContainerPath(containerName, out var containerPath, out error))
+            return false;
+
+        var segments = blobKey.Split('/');
+        if (blobKey.Contains('\\')
+            || blobKey.EndsWith(MetaSuffix, StringComparison.OrdinalIgnoreCase)
+            || !segments.All(IsSafeSegment))
+        {
+            error = InvalidBlobKey(blobKey);
+            return false;
+        }
+
+        var candidate = Path.GetFullPath(Path.Combine([containerPath, .. segments]));
+        if (!IsStrictlyUnder(candidate, containerPath))
+        {
+            error = InvalidBlobKey(blobKey);
+            return false;
+        }
+
+        path = candidate;
+        error = Error.None;
+        return true;
+    }
+
+    private static readonly char[] InvalidSegmentChars =
+        Path.GetInvalidFileNameChars().Union(['/', '\\']).ToArray();
+
+    private static bool IsSafeSegment(string segment)
+        => !string.IsNullOrWhiteSpace(segment)
+           && segment != "."
+           && segment != ".."
+           && segment.Trim() == segment
+           && segment.IndexOfAny(InvalidSegmentChars) < 0;
+
+    private static bool IsStrictlyUnder(string candidate, string root)
+    {
+        var rootWithSeparator = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return candidate.StartsWith(rootWithSeparator, comparison);
+    }
+
+    private static Error InvalidContainerName(string containerName)
+        => Error.Validation("ContainerName", $"Container name '{containerName}' is not a valid single path segment.");
+
+    private static Error InvalidBlobKey(string blobKey)
+        => Error.Validation("BlobKey", $"Blob key '{blobKey}' is not a valid relative path inside the container.");
 
     private static string GetMetaFilePath(string filePath)
         => filePath + MetaSuffix;
