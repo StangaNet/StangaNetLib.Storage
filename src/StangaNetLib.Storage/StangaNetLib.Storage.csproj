@@ -3,7 +3,7 @@
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <AssemblyName>StangaNetLib.Storage</AssemblyName>
     <RootNamespace>StangaNetLib.Storage</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Description>Unified blob storage abstraction for local filesystem (local-only profile), S3, and Azure Blob with optional at-rest encryption via Cryptography, streaming, pre-signed URLs, and object lifecycle management.</Description>
     <PackageTags>storage;blob;s3;azure;filesystem;encryption;local-only;stanganet</PackageTags>
   </PropertyGroup>
