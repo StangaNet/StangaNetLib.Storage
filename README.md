@@ -1,7 +1,7 @@
 # StangaNetLib.Storage
 
 [![.NET CI](https://github.com/StangaNet/StangaNetLib.Storage/actions/workflows/main.yml/badge.svg)](https://github.com/StangaNet/StangaNetLib.Storage/actions/workflows/main.yml)
-![NuGet](https://img.shields.io/badge/nuget-1.1.1-blue)
+![NuGet](https://img.shields.io/badge/nuget-2.0.0-blue)
 ![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)
 
 Unified blob storage abstraction for **Local filesystem** (supported local-only / self-hosted profile), AWS S3 (and S3-compatible), and Azure Blob. Supports streaming upload/download, optional at-rest encryption via [`StangaNetLib.Cryptography`](https://github.com/StangaNet/StangaNetLib.Cryptography), pre-signed URLs, container lifecycle, and optional resilience via [`StangaNetLib.Resilience`](https://github.com/StangaNet/StangaNetLib.Resilience). Operations return `Result` / `Result<T>` from [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core). Cloud backends are opt-in; Local is the default and a first-class production profile.
@@ -29,7 +29,7 @@ The package is hosted on **GitHub Packages** (pulls Resilience / Core from the s
 
 ```xml
 <!-- .csproj -->
-<PackageReference Include="StangaNetLib.Storage" Version="1.1.1" />
+<PackageReference Include="StangaNetLib.Storage" Version="2.0.0" />
 ```
 
 ## Supported frameworks
